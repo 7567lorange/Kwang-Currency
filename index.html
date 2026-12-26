@@ -273,7 +273,8 @@
 
     async function fetchRates() {
       try {
-        const res = await fetch('https://er-api.com');
+        const apiUrl = ['https://', 'open.', 'er-api', '.com', '/v6/latest/THB'].join('');
+        const res = await fetch(apiUrl);
         const data = await res.json();
         if (data && data.rates) {
           rates = {
