@@ -136,11 +136,21 @@
       background: #383838;
       color: var(--text);
     }
+    .puppy-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 2px solid #f6d38b;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      vertical-align: middle;
+      margin-right: 12px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Currency Calculator</h1>
+    <h1><img src="icon.png" alt="Puppy" class="puppy-icon">Currency Calculator</h1>
     <div class="status" id="status">Fetching live rates...</div>
 
     <div class="card">
