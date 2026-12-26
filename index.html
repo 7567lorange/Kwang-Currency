@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<link rel="apple-touch-icon" href="icon.png">
+	<link rel="icon" type="image/png" href="icon.png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Currency Converter</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --card: #1e1e1e;
+      --card-focus: #262c3a;
+      --text: #ffffff;
+      --muted: #a0a0a0;
+      --accent: #3b82f6;
+      --border: #333333;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 400px;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 5px;
+      text-align: center;
+    }
+    .status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card);
+      padding: 14px 16px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid var(--border);
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+    .card:focus-within {
+      border-color: var(--accent);
+      background: var(--card-focus);
+    }
+    .currency-info {
+      flex-shrink: 0;
+      margin-right: 12px;
+    }
+    .currency-code {
+      font-weight: bold;
+      font-size: 1.1rem;
+    }
+    .currency-name {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .input-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      width: 100%;
+    }
+    .symbol {
+      font-size: 1.2rem;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    input {
+      width: 100%;
+      font-size: 1.5rem;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      outline: none;
+      font-weight: bold;
+      text-align: right;
+    }
+    /* Hide number spin buttons on mobile/desktop */
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .clear-btn {
+      width: 100%;
+      padding: 12px;
+      margin-top: 8px;
+      background: #2a2a2a;
+      color: var(--muted);
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .clear-btn:active {
+      background: #383838;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Kwang Currency Calculator</h1>
+    <div class="status" id="status">Fetching live rates...</div>
+
+    <div class="card">
+      <div class="currency-info">
+        <div class="currency-code">THB</div>
+        <div class="currency-name">Thai Baht</div>
+      </div>
+      <div class="input-wrapper">
+        <span class="symbol">฿</span>
+        <input type="number" id="THB" inputmode="decimal" placeholder="0" value="100">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="currency-info">
+        <div class="currency-code">ISK</div>
+        <div class="currency-name">Icelandic Króna</div>
+      </div>
+      <div class="input-wrapper">
+        <span class="symbol">kr</span>
+        <input type="number" id="ISK" inputmode="decimal" placeholder="0">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="currency-info">
+        <div class="currency-code">EUR</div>
+        <div class="currency-name">Euro</div>
+      </div>
+      <div class="input-wrapper">
+        <span class="symbol">€</span>
+        <input type="number" id="EUR" inputmode="decimal" placeholder="0">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="currency-info">
+        <div class="currency-code">USD</div>
+        <div class="currency-name">US Dollar</div>
+      </div>
+      <div class="input-wrapper">
+        <span class="symbol">$</span>
+        <input type="number" id="USD" inputmode="decimal" placeholder="0">
+      </div>
+    </div>
+
+    <button class="clear-btn" id="clearBtn">Clear All</button>
+  </div>
+
+  <script>
+    // Base rates relative to 1 THB
+    let rates = { THB: 1, ISK: 3.74, EUR: 0.0275, USD: 0.0294 };
+    let lastEdited = 'THB';
+
+    const inputs = {
+      THB: document.getElementById('THB'),
+      ISK: document.getElementById('ISK'),
+      EUR: document.getElementById('EUR'),
+      USD: document.getElementById('USD')
+    };
+    const statusEl = document.getElementById('status');
+
+    // Load cached rates if available
+    const savedRates = localStorage.getItem('thbRates');
+    if (savedRates) {
+      rates = { THB: 1, ...JSON.parse(savedRates) };
+      statusEl.textContent = 'Using saved rates (updating...)';
+    }
+
+    function formatValue(currency, amount) {
+      if (amount === 0) return '';
+      // ISK doesn't typically use decimals for everyday amounts
+      if (currency === 'ISK') return Math.round(amount);
+      return Number(amount.toFixed(2));
+    }
+
+    function updateFrom(sourceCurrency) {
+      lastEdited = sourceCurrency;
+      const rawVal = inputs[sourceCurrency].value;
+
+      if (rawVal === '' || isNaN(parseFloat(rawVal))) {
+        Object.keys(inputs).forEach(curr => {
+          if (curr !== sourceCurrency) inputs[curr].value = '';
+        });
+        return;
+      }
+
+      const sourceAmount = parseFloat(rawVal);
+      // Convert input currency back to THB first, then out to all others
+      const amountInTHB = sourceAmount / rates[sourceCurrency];
+
+      Object.keys(inputs).forEach(curr => {
+        if (curr !== sourceCurrency) {
+          const converted = amountInTHB * rates[curr];
+          inputs[curr].value = formatValue(curr, converted);
+        }
+      });
+    }
+
+    async function fetchRates() {
+      try {
+        const res = await fetch('https://er-api.com');
+        const data = await res.json();
+        if (data && data.rates) {
+          rates = {
+            THB: 1,
+            ISK: data.rates.ISK,
+            EUR: data.rates.EUR,
+            USD: data.rates.USD
+          };
+          localStorage.setItem('thbRates', JSON.stringify(rates));
+          statusEl.textContent = 'Live rates updated';
+          updateFrom(lastEdited);
+        }
+      } catch (e) {
+        statusEl.textContent = 'Offline mode (using cached rates)';
+      }
+    }
+
+    // Attach listeners to all 4 inputs
+    Object.keys(inputs).forEach(curr => {
+      inputs[curr].addEventListener('input', () => updateFrom(curr));
+      // Auto-select text on tap so it's easy to overwrite on mobile
+      inputs[curr].addEventListener('focus', (e) => e.target.select());
+    });
+
+    // Clear button
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      Object.values(inputs).forEach(input => input.value = '');
+      inputs.THB.focus();
+    });
+
+    // Initial calculation & rate fetch
+    updateFrom('THB');
+    fetchRates();
+  </script>
+</body>
+</html>
