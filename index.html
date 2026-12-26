@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-	<link rel="apple-touch-icon" href="icon.png">
-	<link rel="icon" type="image/png" href="icon.png">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Currency Converter</title>
+  <title>Kwang Currency</title>
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="icon" type="image/png" href="icon.png">
   <style>
     :root {
       --bg: #121212;
@@ -79,7 +79,7 @@
     .symbol {
       font-size: 1.2rem;
       color: var(--muted);
-      margin-right: 4px;
+      margin-right: 6px;
     }
     input {
       width: 100%;
@@ -90,12 +90,6 @@
       outline: none;
       font-weight: bold;
       text-align: right;
-    }
-    /* Hide number spin buttons on mobile/desktop */
-    input::-webkit-outer-spin-button,
-    input::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
     }
     .clear-btn {
       width: 100%;
@@ -117,7 +111,7 @@
 </head>
 <body>
   <div class="container">
-    <h1>Kwang Currency Calculator</h1>
+    <h1>Currency Calculator</h1>
     <div class="status" id="status">Fetching live rates...</div>
 
     <div class="card">
@@ -127,7 +121,7 @@
       </div>
       <div class="input-wrapper">
         <span class="symbol">฿</span>
-        <input type="number" id="THB" inputmode="decimal" placeholder="0" value="100">
+        <input type="text" id="THB" inputmode="decimal" placeholder="0" value="1,000">
       </div>
     </div>
 
@@ -138,7 +132,7 @@
       </div>
       <div class="input-wrapper">
         <span class="symbol">kr</span>
-        <input type="number" id="ISK" inputmode="decimal" placeholder="0">
+        <input type="text" id="ISK" inputmode="decimal" placeholder="0">
       </div>
     </div>
 
@@ -149,7 +143,7 @@
       </div>
       <div class="input-wrapper">
         <span class="symbol">€</span>
-        <input type="number" id="EUR" inputmode="decimal" placeholder="0">
+        <input type="text" id="EUR" inputmode="decimal" placeholder="0">
       </div>
     </div>
 
@@ -160,7 +154,7 @@
       </div>
       <div class="input-wrapper">
         <span class="symbol">$</span>
-        <input type="number" id="USD" inputmode="decimal" placeholder="0">
+        <input type="text" id="USD" inputmode="decimal" placeholder="0">
       </div>
     </div>
 
@@ -168,7 +162,6 @@
   </div>
 
   <script>
-    // Base rates relative to 1 THB
     let rates = { THB: 1, ISK: 3.74, EUR: 0.0275, USD: 0.0294 };
     let lastEdited = 'THB';
 
@@ -180,39 +173,65 @@
     };
     const statusEl = document.getElementById('status');
 
-    // Load cached rates if available
     const savedRates = localStorage.getItem('thbRates');
     if (savedRates) {
       rates = { THB: 1, ...JSON.parse(savedRates) };
       statusEl.textContent = 'Using saved rates (updating...)';
     }
 
-    function formatValue(currency, amount) {
-      if (amount === 0) return '';
-      // ISK doesn't typically use decimals for everyday amounts
-      if (currency === 'ISK') return Math.round(amount);
-      return Number(amount.toFixed(2));
+    // Strip commas to get a clean number
+    function parseCleanNumber(str) {
+      const cleaned = str.replace(/,/g, '').replace(/[^0-9.]/g, '');
+      return parseFloat(cleaned);
+    }
+
+    // Format active typing while preserving trailing decimal points (e.g. "1,250.")
+    function formatTyping(rawStr) {
+      let cleaned = rawStr.replace(/,/g, '').replace(/[^0-9.]/g, '');
+      const parts = cleaned.split('.');
+      if (parts.length > 2) {
+        cleaned = parts[0] + '.' + parts.slice(1).join('');
+      }
+      const [intPart, decPart] = cleaned.split('.');
+      const formattedInt = intPart ? Number(intPart).toLocaleString('en-US') : '';
+      return decPart !== undefined ? `${formattedInt}.${decPart}` : formattedInt;
+    }
+
+    // Format calculated outputs cleanly
+    function formatOutput(currency, amount) {
+      if (!amount || isNaN(amount)) return '';
+      if (currency === 'ISK') {
+        return Math.round(amount).toLocaleString('en-US');
+      }
+      return amount.toLocaleString('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      });
     }
 
     function updateFrom(sourceCurrency) {
       lastEdited = sourceCurrency;
-      const rawVal = inputs[sourceCurrency].value;
+      const inputEl = inputs[sourceCurrency];
 
-      if (rawVal === '' || isNaN(parseFloat(rawVal))) {
+      // Format the field currently being typed into
+      const formattedInput = formatTyping(inputEl.value);
+      inputEl.value = formattedInput;
+
+      const sourceAmount = parseCleanNumber(formattedInput);
+
+      if (isNaN(sourceAmount)) {
         Object.keys(inputs).forEach(curr => {
           if (curr !== sourceCurrency) inputs[curr].value = '';
         });
         return;
       }
 
-      const sourceAmount = parseFloat(rawVal);
-      // Convert input currency back to THB first, then out to all others
       const amountInTHB = sourceAmount / rates[sourceCurrency];
 
       Object.keys(inputs).forEach(curr => {
         if (curr !== sourceCurrency) {
           const converted = amountInTHB * rates[curr];
-          inputs[curr].value = formatValue(curr, converted);
+          inputs[curr].value = formatOutput(curr, converted);
         }
       });
     }
@@ -237,20 +256,16 @@
       }
     }
 
-    // Attach listeners to all 4 inputs
     Object.keys(inputs).forEach(curr => {
       inputs[curr].addEventListener('input', () => updateFrom(curr));
-      // Auto-select text on tap so it's easy to overwrite on mobile
       inputs[curr].addEventListener('focus', (e) => e.target.select());
     });
 
-    // Clear button
     document.getElementById('clearBtn').addEventListener('click', () => {
       Object.values(inputs).forEach(input => input.value = '');
       inputs.THB.focus();
     });
 
-    // Initial calculation & rate fetch
     updateFrom('THB');
     fetchRates();
   </script>
