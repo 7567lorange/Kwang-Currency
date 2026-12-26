@@ -11,8 +11,8 @@
   <style>
     :root {
       --bg: #121212;
-      --card: #1e1e1e;
-      --card-focus: #262c3a;
+      --card: rgba(30, 30, 30, 0.85);
+      --card-focus: rgba(38, 44, 58, 0.92);
       --text: #ffffff;
       --muted: #a0a0a0;
       --accent: #3b82f6;
@@ -24,13 +24,35 @@
       color: var(--text);
       margin: 0;
       padding: 20px;
+      min-height: 100vh;
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
       align-items: center;
+      position: relative;
+    }
+    /* Faint puppy background watermark */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 420px;
+      height: 420px;
+      background-image: url('icon.png');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      opacity: 0.22;
+      pointer-events: none;
+      z-index: 0;
     }
     .container {
       width: 100%;
       max-width: 400px;
+      position: relative;
+      z-index: 1;
     }
     h1 {
       font-size: 1.4rem;
@@ -45,6 +67,8 @@
     }
     .card {
       background: var(--card);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       padding: 14px 16px;
       border-radius: 12px;
       margin-bottom: 12px;
@@ -58,9 +82,25 @@
       border-color: var(--accent);
       background: var(--card-focus);
     }
-    .currency-info {
+    .left-side {
+      display: flex;
+      align-items: center;
       flex-shrink: 0;
       margin-right: 12px;
+    }
+    .symbol-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #2a2a2a;
+      color: var(--accent);
+      font-weight: bold;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 12px;
+      flex-shrink: 0;
     }
     .currency-code {
       font-weight: bold;
@@ -69,17 +109,6 @@
     .currency-name {
       font-size: 0.8rem;
       color: var(--muted);
-    }
-    .input-wrapper {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      width: 100%;
-    }
-    .symbol {
-      font-size: 1.2rem;
-      color: var(--muted);
-      margin-right: 6px;
     }
     input {
       width: 100%;
@@ -95,9 +124,9 @@
       width: 100%;
       padding: 12px;
       margin-top: 8px;
-      background: #2a2a2a;
+      background: rgba(42, 42, 42, 0.9);
       color: var(--muted);
-      border: none;
+      border: 1px solid var(--border);
       border-radius: 10px;
       font-size: 0.95rem;
       font-weight: 600;
@@ -115,47 +144,47 @@
     <div class="status" id="status">Fetching live rates...</div>
 
     <div class="card">
-      <div class="currency-info">
-        <div class="currency-code">THB</div>
-        <div class="currency-name">Thai Baht</div>
+      <div class="left-side">
+        <div class="symbol-badge">฿</div>
+        <div>
+          <div class="currency-code">THB</div>
+          <div class="currency-name">Thai Baht</div>
+        </div>
       </div>
-      <div class="input-wrapper">
-        <span class="symbol">฿</span>
-        <input type="text" id="THB" inputmode="decimal" placeholder="0" value="1,000">
-      </div>
+      <input type="text" id="THB" inputmode="decimal" placeholder="0" value="1,000">
     </div>
 
     <div class="card">
-      <div class="currency-info">
-        <div class="currency-code">ISK</div>
-        <div class="currency-name">Icelandic Króna</div>
+      <div class="left-side">
+        <div class="symbol-badge">kr</div>
+        <div>
+          <div class="currency-code">ISK</div>
+          <div class="currency-name">Icelandic Króna</div>
+        </div>
       </div>
-      <div class="input-wrapper">
-        <span class="symbol">kr</span>
-        <input type="text" id="ISK" inputmode="decimal" placeholder="0">
-      </div>
+      <input type="text" id="ISK" inputmode="decimal" placeholder="0">
     </div>
 
     <div class="card">
-      <div class="currency-info">
-        <div class="currency-code">EUR</div>
-        <div class="currency-name">Euro</div>
+      <div class="left-side">
+        <div class="symbol-badge">€</div>
+        <div>
+          <div class="currency-code">EUR</div>
+          <div class="currency-name">Euro</div>
+        </div>
       </div>
-      <div class="input-wrapper">
-        <span class="symbol">€</span>
-        <input type="text" id="EUR" inputmode="decimal" placeholder="0">
-      </div>
+      <input type="text" id="EUR" inputmode="decimal" placeholder="0">
     </div>
 
     <div class="card">
-      <div class="currency-info">
-        <div class="currency-code">USD</div>
-        <div class="currency-name">US Dollar</div>
+      <div class="left-side">
+        <div class="symbol-badge">$</div>
+        <div>
+          <div class="currency-code">USD</div>
+          <div class="currency-name">US Dollar</div>
+        </div>
       </div>
-      <div class="input-wrapper">
-        <span class="symbol">$</span>
-        <input type="text" id="USD" inputmode="decimal" placeholder="0">
-      </div>
+      <input type="text" id="USD" inputmode="decimal" placeholder="0">
     </div>
 
     <button class="clear-btn" id="clearBtn">Clear All</button>
@@ -179,13 +208,11 @@
       statusEl.textContent = 'Using saved rates (updating...)';
     }
 
-    // Strip commas to get a clean number
     function parseCleanNumber(str) {
       const cleaned = str.replace(/,/g, '').replace(/[^0-9.]/g, '');
       return parseFloat(cleaned);
     }
 
-    // Format active typing while preserving trailing decimal points (e.g. "1,250.")
     function formatTyping(rawStr) {
       let cleaned = rawStr.replace(/,/g, '').replace(/[^0-9.]/g, '');
       const parts = cleaned.split('.');
@@ -197,7 +224,6 @@
       return decPart !== undefined ? `${formattedInt}.${decPart}` : formattedInt;
     }
 
-    // Format calculated outputs cleanly
     function formatOutput(currency, amount) {
       if (!amount || isNaN(amount)) return '';
       if (currency === 'ISK') {
@@ -213,7 +239,6 @@
       lastEdited = sourceCurrency;
       const inputEl = inputs[sourceCurrency];
 
-      // Format the field currently being typed into
       const formattedInput = formatTyping(inputEl.value);
       inputEl.value = formattedInput;
 
